@@ -31,3 +31,9 @@ The first hosted matrix supplied actual Windows evidence: the lstat junction rej
 ## Open Questions
 
 Hosted CI for this one-line assertion correction remains pending until pushed. Append its result to this note. No unresolved production installer defect was identified by the first hosted matrix. End-to-end client inventory and optional TypeScript static compilation remain documented verification limits from the initial commit.
+
+## Post-publication verification
+
+The corrected source commit c0b3a27782dd71c03b6e1fad7e375779cab52277 passed all six jobs in hosted run https://github.com/sabaailab/agent-workflows/actions/runs/34679287405: Python 3.11 and 3.14 on macOS, Linux, and Windows. `gh run watch 34679287405 --exit-status --interval 10` returned exit 0 with `has already completed with 'success'`; the run/job JSON confirms success for every matrix job. This resolves the CI question above and verifies the one-line path assertion correction on the platform that exposed it. The source installer did not require a production change after the initial publication.
+
+The lead also reran all six skill validators on the final local source; every one returned `Skill is valid!`. A credential-helper-disabled fresh clone of the public repository succeeded, was fast-forwarded to the corrected commit, and passed the same 33-test suite locally with only the two expected Windows-only skips on macOS. The native Windows matrix executes those two tests. Public visibility, main's remote SHA, the pushed notes ref, clean worktree, and attached-note byte equality were checked. Both created source commits have seven-section notes and both source/notes pushes succeeded atomically. No live client profile was modified or cleaned. Runtime inventory on a user's own machine and optional TypeScript static compilation remain the documented limitations, not uncompleted installer/CI work.

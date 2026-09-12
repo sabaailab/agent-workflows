@@ -69,7 +69,7 @@ class InstallationTests(unittest.TestCase):
                 self.assertTrue((client / "skills" / name / "SKILL.md").is_file())
         for path in (self.codex / "AGENTS.md", self.claude / "CLAUDE.md"):
             guidance = path.read_text(encoding="utf-8")
-            self.assertIn((self.state / "guides").as_posix(), guidance)
+            self.assertIn((self.state / "guides").resolve().as_posix(), guidance)
             self.assertNotIn("{{GUIDES_DIR}}", guidance)
         self.assertTrue((self.state / "guides" / "commit-notes.md").is_file())
         self.assertFalse((self.claude / "settings.json").exists())

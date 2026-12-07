@@ -1,0 +1,39 @@
+## Conversation
+
+Continuation of the authorized public portable Codex/Claude installer task. The user asked for the clone command after requesting Mac installation instructions for both clients. The repository was made public at https://github.com/sabaailab/agent-workflows and the clone command was delivered while verification continued. This commit corrects a cross-platform test assumption discovered by the first hosted CI run; it does not change installer behavior or any live user profile.
+
+## Actions
+
+Published initial commit 2042c81e9b7ba30ae85b6cfdd2d9b5566e9433ca and its seven-section notes atomically. GitHub reported isPrivate=false and main as the default branch. Independently cloned the public URL to a temporary directory with the credential helper disabled; the clone succeeded. Verified the pushed notes ref and compared the attached local note byte-for-byte with its prepared file. The first `git ls-remote --heads --refs` command filtered out notes by design, so a second exact `git ls-remote origin refs/notes/commits` verified the notes ref explicitly.
+
+Read `git log --show-notes --oneline -1` and `git blame` for the affected test, plus the systematic-debugging skill. Inspected hosted run 34679197463 and its failed job logs. Python 3.11 and 3.14 both passed on macOS and Linux. Both Windows jobs failed only `test_fresh_install_exposes_all_skills_and_resolves_the_guide`, while their cleanup, backup, junction, directory-symlink rollback, settings preservation, and remaining tests passed. The runner exposes its temporary root through an 8.3 username alias; the installer correctly canonicalizes it with Path.resolve before rendering the guide path. The test was comparing the uncanonicalized alias as literal text.
+
+Changed `tests/test_install.py:72` to compare `(self.state / "guides").resolve().as_posix()` against installed guidance. The existing check that the installed guide is a real file remains. This is the smallest correction to the incorrect assertion, not a relaxation of expected path correctness. No production code changed. Local final suite: `python3 -m unittest discover -s tests -v` reported 33 tests, OK with the same two Windows-only skips on macOS. Hosted rerun is pending this commit's push.
+
+## Errors & Mistakes
+
+The first cross-platform CI run failed in both Windows matrix jobs at `tests/test_install.py:72`. Exact assertion prefix from the Python 3.11 log: `AssertionError: 'C:/Users/RUNNER~1/AppData/Local/Temp/agent-workflows-test-8iwcso_j/user with spaces/workflow data/guides' not found`. This is a public ephemeral CI runner path, not a developer's personal filesystem path. The rendered guide used the full canonical runner username instead of RUNNER~1. The initial test wrongly assumed that equivalent filesystem paths have the same spelling after `.as_posix()`. The installer itself returned success and the remaining Windows tests passed, including both native Windows safety tests that could not run locally.
+
+The first attempt to inspect all failed-job logs plus the lengthy initial git note in one tool result exceeded the output budget and was truncated. Re-read the relevant skill and targeted blame separately, and filtered the full single-job output for assertion/path evidence. No failure was hidden by changing the installer or skipping the Windows test.
+
+## Dead Ends
+
+Rejected changing the installer to preserve short path aliases. Canonical roots are intentional for overlap checks and stable state keys, and the rendered guide already points to the correct file. Rejected skipping the Windows assertion or accepting an arbitrary guide suffix; the corrected assertion still requires the full canonical absolute path.
+
+## Hints for Future Agents
+
+On Windows, temporary paths may include 8.3 aliases such as RUNNER~1 even when Path.resolve returns the full username. Normalize both sides when testing canonical path text. The implementation's path validation and copied guide behavior should not be changed to satisfy an unnormalized fixture. Retain the actual file-existence check and both native Windows recovery tests. Continue reading the initial commit's note for cleanup scope, backup safety constraints, and deliberate runtime-verification limitations.
+
+## Codebase Discoveries
+
+The first hosted matrix supplied actual Windows evidence: the lstat junction rejection and preservation of dangling directory-symlink type passed on Python 3.11 and Python 3.14. The platform gap was an assertion spelling mismatch, not failed installation or cleanup. Mac and Linux matrix jobs were fully green on both supported interpreter versions in that initial run.
+
+## Open Questions
+
+Hosted CI for this one-line assertion correction remains pending until pushed. Append its result to this note. No unresolved production installer defect was identified by the first hosted matrix. End-to-end client inventory and optional TypeScript static compilation remain documented verification limits from the initial commit.
+
+## Post-publication verification
+
+The corrected source commit c0b3a27782dd71c03b6e1fad7e375779cab52277 passed all six jobs in hosted run https://github.com/sabaailab/agent-workflows/actions/runs/34679287405: Python 3.11 and 3.14 on macOS, Linux, and Windows. `gh run watch 34679287405 --exit-status --interval 10` returned exit 0 with `has already completed with 'success'`; the run/job JSON confirms success for every matrix job. This resolves the CI question above and verifies the one-line path assertion correction on the platform that exposed it. The source installer did not require a production change after the initial publication.
+
+The lead also reran all six skill validators on the final local source; every one returned `Skill is valid!`. A credential-helper-disabled fresh clone of the public repository succeeded, was fast-forwarded to the corrected commit, and passed the same 33-test suite locally with only the two expected Windows-only skips on macOS. The native Windows matrix executes those two tests. Public visibility, main's remote SHA, the pushed notes ref, clean worktree, and attached-note byte equality were checked. Both created source commits have seven-section notes and both source/notes pushes succeeded atomically. No live client profile was modified or cleaned. Runtime inventory on a user's own machine and optional TypeScript static compilation remain the documented limitations, not uncompleted installer/CI work.

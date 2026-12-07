@@ -17,6 +17,7 @@ import re
 import shutil
 import stat
 import sys
+import urllib.request
 import uuid
 
 if sys.version_info < (3, 11):
@@ -31,6 +32,10 @@ SKILLS = (
 )
 START = b"<!-- agent-workflows:start -->"
 END = b"<!-- agent-workflows:end -->"
+# The upstream file has no license, so this public repository must not redistribute it.
+INSTRUCTIONS_URL = ("https://raw.githubusercontent.com/abatilo/vimrc/"
+                    "5b999cfa8fcd1505b1279842a6bd71bded84df13/AGENTS.md")
+INSTRUCTIONS_SHA256 = "22ba08f44864555384b432bb228834abcc8636a027ffa84a29c6d087ee86d7d7"
 
 
 class InstallError(Exception):
@@ -106,6 +111,25 @@ def read_file(path):
     if linked(path) or (exists(path) and not path.is_file()):
         raise InstallError(f"Expected a regular file, not a link or directory: {path}")
     return path.read_bytes() if exists(path) else b""
+
+
+def global_instructions(local_file: str | None) -> bytes:
+    if local_file:
+        path = Path(local_file).expanduser()
+        content = read_file(path)
+        if not content.strip():
+            raise InstallError(f"Instructions file is missing or empty: {path}")
+        return content
+    try:
+        with urllib.request.urlopen(INSTRUCTIONS_URL, timeout=60) as response:
+            content = response.read()
+    except OSError as error:
+        raise InstallError(f"Cannot download the global instructions from {INSTRUCTIONS_URL}: {error}. "
+                           "Download and review that file, then pass it with --instructions-file.") from error
+    if byte_hash(content) != INSTRUCTIONS_SHA256:
+        raise InstallError(f"Downloaded instructions do not match the pinned SHA-256 {INSTRUCTIONS_SHA256}. "
+                           "No files changed.")
+    return content
 
 
 def json_object(raw, label):
@@ -313,6 +337,8 @@ class Installer:
                 raise InstallError(f"Managed instructions were edited: {path}. Use --replace-existing after review.")
             result = old[:start] + block + old[end:]
         else:
+            if old.rstrip() == rendered.rstrip():
+                old = b""
             separator = b"\n\n" if old and not old.endswith(b"\n") else b"\n" if old else b""
             result = old + separator + block + b"\n"
         self.add(path, root, result, "install instructions")
@@ -377,11 +403,7 @@ class Installer:
                 raise InstallError(f"Shared skills remain at {self.shared}. Review them and add --clean-shared-skills to quarantine this separate, shared location.")
         if args.clean_shared_skills:
             self.add(self.shared, self.shared, None, "quarantine explicitly selected shared skills")
-        template = read_file(SOURCE / "instructions" / "AGENTS.md")
-        if template.count(b"{{GUIDES_DIR}}") != 1:
-            raise InstallError("Instruction payload must contain exactly one guide-directory placeholder.")
-        rendered = template.replace(b"{{GUIDES_DIR}}", (self.state / "guides").as_posix().encode("utf-8"))
-        self.payload(SOURCE / "guides", self.state / "guides", self.state)
+        rendered = None if args.skills_only else global_instructions(args.instructions_file)
         for name, root in self.clients.items():
             if args.clean:
                 self.clean_profile(name, root)
@@ -533,6 +555,7 @@ def parse_args(argv=None):
     parser.add_argument("--clean", action="store_true", help="Back up and remove previous extensions in selected LOCAL profiles.")
     parser.add_argument("--clean-shared-skills", action="store_true", help="Also quarantine the separate shared skill root; requires --clean.")
     parser.add_argument("--skills-only", action="store_true", help="Skip global instructions; incompatible with --clean.")
+    parser.add_argument("--instructions-file", help="Install this reviewed local copy of the global instructions instead of downloading the pinned file.")
     parser.add_argument("--enable-claude-teams", action="store_true", help="Explicitly enable Claude's experimental native agent-team flag.")
     return parser.parse_args(argv)
 

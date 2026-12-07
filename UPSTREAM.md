@@ -1,6 +1,12 @@
 # Sources and adaptations
 
-This repository packages engineering instructions and six portable skills for Codex and Claude Code. It contains selected adaptations and original coordination guidance, with the source revisions below recorded for review and future updates.
+This repository packages six portable skills for Codex and Claude Code and installs pinned global engineering instructions. It contains selected adaptations and original coordination guidance, with the source revisions below recorded for review and future updates.
+
+## Global instructions
+
+Source: [abatilo/vimrc](https://github.com/abatilo/vimrc/blob/5b999cfa8fcd1505b1279842a6bd71bded84df13/AGENTS.md), file `AGENTS.md` at revision `5b999cfa8fcd1505b1279842a6bd71bded84df13`, SHA-256 `22ba08f44864555384b432bb228834abcc8636a027ffa84a29c6d087ee86d7d7`.
+
+The upstream repository has no license, so this repository does not contain or redistribute the file. `install.py` downloads the pinned revision at install time and refuses content whose SHA-256 differs from the pinned value. To adopt a newer upstream revision, review the upstream change, then update `INSTRUCTIONS_URL` and `INSTRUCTIONS_SHA256` in `install.py` together.
 
 ## Superpowers
 
@@ -29,8 +35,6 @@ GSD influenced the emphasis on explicit task state, verification evidence, and u
 
 [Beads](https://github.com/gastownhall/beads) is a separate user-installed tool. The original `beads-coordination` skill follows the repository's existing store and the installed CLI's version and help output. The package does not install Beads, initialize or migrate its database, or assume legacy synchronization commands. Beads remains the authoritative task store in repositories that use it; elsewhere the workflows use a temporary in-session list or an established project handoff convention.
 
-## Shared policy and packaging
-
-The shared engineering agreements and detailed seven-section commit-note policy are maintained in this repository. They preserve the requirement to attach notes to every created commit while excluding secrets, private transcripts, and personal filesystem paths from public notes.
+## Packaging
 
 Skills are copied into each selected client's configured per-user skills directory. Their required references remain within each skill directory so a standalone copy does not depend on the source checkout. Updating these adaptations requires reviewing upstream changes, preserving the licenses and local decisions, and verifying the resulting behavior.

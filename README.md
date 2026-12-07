@@ -1,8 +1,8 @@
 # Agent workflows
 
-Shared engineering instructions and six portable skills for Codex and Claude Code. The workflows cover debugging, tests, verification, independent review, parallel agents, and task coordination with Beads. They also require detailed Git notes on every commit an agent creates.
+Global engineering instructions and six portable skills for Codex and Claude Code. The workflows cover debugging, tests, verification, independent review, parallel agents, and task coordination with Beads. The instructions also require detailed Git notes on every commit an agent creates.
 
-The installer uses the Python standard library and supports Python 3.11 or later on macOS, Linux, and Windows. Install Codex or Claude Code separately. Beads is optional and user-installed; this package does not create or migrate a Beads store.
+The installer uses the Python standard library and supports Python 3.11 or later on macOS, Linux, and Windows. It downloads the global instructions from GitHub, so installation needs network access unless you pass a local copy with `--instructions-file`. Install Codex or Claude Code separately. Beads is optional and user-installed; this package does not create or migrate a Beads store.
 
 ## Install
 
@@ -63,7 +63,7 @@ python install.py
 python install.py --check
 ```
 
-The default mode preserves existing plugin configuration and unrelated skills. It adds a managed block to each selected client's global instruction file and preserves text outside that block. An existing skill with one of this package's names, or a locally edited managed file, causes installation to stop unless you pass `--replace-existing`. That option backs up the replaced content first.
+The default mode preserves existing plugin configuration and unrelated skills. It adds a managed block to each selected client's global instruction file and preserves text outside that block. A global instruction file that already holds exactly the installed instructions, without the managed-block markers, becomes the managed block instead of receiving a second copy. An existing skill with one of this package's names, or a locally edited managed file, causes installation to stop unless you pass `--replace-existing`. That option backs up the replaced content first.
 
 Restart the selected clients after installation. Check their skill and plugin inventory and confirm that the six skills below are available. `--check` verifies files and supported configuration; it does not prove what a running client loaded. Codex can discover skills from other locations, and duplicate names can both appear in its selectors. See the [official skill-discovery guidance](https://learn.chatgpt.com/docs/build-skills).
 
@@ -78,9 +78,9 @@ Both clients receive copies of the same six skill directories:
 - `engineering-review`: report concrete defects and verification gaps.
 - `beads-coordination`: use an existing Beads task store with version-aware commands and handoffs.
 
-Read [the shared instructions](instructions/AGENTS.md), [the commit-note policy](guides/commit-notes.md), and [source provenance](UPSTREAM.md) before adopting them. The instructions apply engineering rules to engineering work, preserve the user's task authority, and defer to applicable project conventions. They use the client's native agent tools and do not install an orchestration framework.
+The global instructions are the [`AGENTS.md` file of abatilo/vimrc at revision `5b999cfa8fcd1505b1279842a6bd71bded84df13`](https://github.com/abatilo/vimrc/blob/5b999cfa8fcd1505b1279842a6bd71bded84df13/AGENTS.md). That file has no license, so this repository does not redistribute it. The installer downloads that exact revision and stops before writing when the download's SHA-256 differs from the pinned value. Read the instructions and [source provenance](UPSTREAM.md) before adopting them. The skills use the client's native agent tools and do not install an orchestration framework.
 
-The installer writes skills under each selected profile's `skills` directory, places the shared instructions in Codex's `AGENTS.md` or Claude Code's `CLAUDE.md`, and copies the commit-note guide under the installer's state directory. Installed files refer to the copied guide. They do not depend on the clone, so the source checkout can be moved or removed after installation. Keep the state directory for updates, checks, and recovery.
+The installer writes skills under each selected profile's `skills` directory and places the global instructions in Codex's `AGENTS.md` or Claude Code's `CLAUDE.md`. Installed files do not depend on the clone, so the source checkout can be moved or removed after installation. Keep the state directory for updates, checks, and recovery.
 
 Codex's profile-local `skills` location is deprecated but remains explicitly supported for compatibility in its [current source](https://github.com/openai/codex/blob/c4017a87aacc7558002b7cb510025e967c1d765e/codex-rs/ext/skills/src/host_roots.rs#L95). This installer uses that location to keep selected profiles separate. Host skill discovery must remain enabled; clean preflight rejects `features.skip_host_skill_discovery = true` instead of claiming an unusable installation is ready.
 
@@ -107,13 +107,14 @@ Run `python install.py --help` for the complete command syntax.
 - `--target both`, `--target codex`, or `--target claude` selects clients. The default is `both`.
 - `--codex-dir PATH` selects the Codex profile. The default is `CODEX_HOME` when set, otherwise `~/.codex`.
 - `--claude-dir PATH` selects the Claude profile. The default is `CLAUDE_CONFIG_DIR` when set, otherwise `~/.claude`.
-- `--state-dir PATH` selects installer state, guides, and backups. The default is `~/.agent-workflows`.
+- `--state-dir PATH` selects installer state and backups. The default is `~/.agent-workflows`.
 - `--shared-skills-dir PATH` selects the shared skills directory considered by cleanup. The default is `~/.agents/skills`.
 - `--dry-run` prints the proposed work without changing files.
 - `--check` checks the selected installation without applying changes. Combine it with `--clean` to check the supported clean-profile conditions, and retain other options used for that installation.
 - `--replace-existing` permits backed-up replacement of conflicting or locally changed package files in a normal installation.
 - `--clean` performs the local cleanup described above. `--clean-shared-skills` separately includes the shared skills directory and requires `--clean`.
 - `--skills-only` installs the skills without editing global instructions. It cannot be combined with `--clean`.
+- `--instructions-file PATH` installs a local copy of the global instructions instead of downloading the pinned file. The installer does not check this copy against the pinned hash, so review it first.
 - `--enable-claude-teams` opts into Claude's experimental teams setting by adding `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` to the settings environment. It preserves other settings and requires Claude to be selected; runtime support depends on the installed Claude version.
 
 Quote paths that contain spaces. Use separate, non-overlapping directories for the client profiles and installer state. Path overrides choose where this installer writes; launch the client with the corresponding profile configuration so it reads those files.
@@ -147,4 +148,4 @@ python -m unittest discover -s tests -v
 
 CI runs that command on macOS, Linux, and Windows with Python 3.11 and 3.14. The official checkout and Python setup actions are pinned to verified commit revisions in [the workflow](.github/workflows/test.yml). Tests must never target a developer's live agent configuration.
 
-Original code and instructions use the [MIT license](LICENSE). Adapted Superpowers skills retain their own MIT notices. [UPSTREAM.md](UPSTREAM.md) records source pins and distinguishes distributed adaptations from review and handoff influences.
+Original code and skills use the [MIT license](LICENSE). Adapted Superpowers skills retain their own MIT notices. The global instructions are not part of this repository and are not covered by its license. [UPSTREAM.md](UPSTREAM.md) records source pins and distinguishes distributed adaptations from review and handoff influences.

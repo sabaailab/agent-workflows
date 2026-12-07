@@ -1,12 +1,15 @@
 """Integration tests run the real installer against isolated client folders."""
 
 import errno
+import hashlib
+import io
 import json
 import subprocess
 import sys
 import tempfile
 import tomllib
 import unittest
+import urllib.error
 from unittest import mock
 from pathlib import Path
 
@@ -14,6 +17,9 @@ import install as installer_module
 
 
 REPOSITORY = Path(__file__).resolve().parents[1]
+INSTRUCTIONS = "# Shared agent instructions\n\n## Authority and scope\n\nFollow the user's task.\n"
+MANAGED_INSTRUCTIONS = ("<!-- agent-workflows:start -->\n" + INSTRUCTIONS.rstrip()
+                        + "\n<!-- agent-workflows:end -->\n")
 SKILLS = (
     "beads-coordination",
     "dispatching-parallel-agents",
@@ -33,6 +39,8 @@ class InstallationTests(unittest.TestCase):
         self.claude = self.root / "claude profile"
         self.state = self.root / "workflow data"
         self.shared = self.root / "shared skills"
+        self.instructions = Path(self.temporary.name) / "reviewed instructions.md"
+        self.instructions.write_text(INSTRUCTIONS, encoding="utf-8")
 
     def command(self, *extra):
         return [
@@ -42,6 +50,7 @@ class InstallationTests(unittest.TestCase):
             "--claude-dir", str(self.claude),
             "--state-dir", str(self.state),
             "--shared-skills-dir", str(self.shared),
+            "--instructions-file", str(self.instructions),
             *extra,
         ]
 
@@ -62,17 +71,37 @@ class InstallationTests(unittest.TestCase):
             for path in self.root.rglob("*") if path.is_file()
         }
 
-    def test_fresh_install_exposes_all_skills_and_resolves_the_guide(self):
+    def test_fresh_install_exposes_all_skills_and_the_instructions(self):
         self.run_install()
         for client in (self.codex, self.claude):
             for name in SKILLS:
                 self.assertTrue((client / "skills" / name / "SKILL.md").is_file())
         for path in (self.codex / "AGENTS.md", self.claude / "CLAUDE.md"):
-            guidance = path.read_text(encoding="utf-8")
-            self.assertIn((self.state / "guides").resolve().as_posix(), guidance)
-            self.assertNotIn("{{GUIDES_DIR}}", guidance)
-        self.assertTrue((self.state / "guides" / "commit-notes.md").is_file())
+            self.assertEqual(path.read_text(encoding="utf-8"), MANAGED_INSTRUCTIONS)
         self.assertFalse((self.claude / "settings.json").exists())
+
+    def test_unmarked_copy_of_the_instructions_is_adopted_without_a_duplicate(self):
+        for path in (self.codex / "AGENTS.md", self.claude / "CLAUDE.md"):
+            self.write(path, INSTRUCTIONS + "\n")
+        self.run_install()
+        for path in (self.codex / "AGENTS.md", self.claude / "CLAUDE.md"):
+            self.assertEqual(path.read_text(encoding="utf-8"), MANAGED_INSTRUCTIONS)
+        self.run_install("--check")
+
+    def test_downloaded_instructions_must_match_the_pinned_hash(self):
+        content = INSTRUCTIONS.encode("utf-8")
+        with mock.patch.object(installer_module.urllib.request, "urlopen", return_value=io.BytesIO(content)):
+            with self.assertRaisesRegex(installer_module.InstallError, "do not match the pinned SHA-256"):
+                installer_module.global_instructions(None)
+        with mock.patch.object(installer_module.urllib.request, "urlopen", return_value=io.BytesIO(content)), \
+             mock.patch.object(installer_module, "INSTRUCTIONS_SHA256", hashlib.sha256(content).hexdigest()):
+            self.assertEqual(installer_module.global_instructions(None), content)
+
+    def test_failed_download_names_the_local_file_option(self):
+        offline = urllib.error.URLError("network unreachable")
+        with mock.patch.object(installer_module.urllib.request, "urlopen", side_effect=offline):
+            with self.assertRaisesRegex(installer_module.InstallError, "--instructions-file"):
+                installer_module.global_instructions(None)
 
     def test_dry_run_creates_nothing(self):
         self.run_install("--dry-run")

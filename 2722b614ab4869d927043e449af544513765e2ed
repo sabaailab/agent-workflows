@@ -1,0 +1,28 @@
+## Intent & Decisions
+The user replaced the global agent instructions (~/.claude/CLAUDE.md, ~/.codex/AGENTS.md) with
+abatilo/vimrc AGENTS.md (sha256 22ba08f4...) and asked to remove every local AGENTS.md. This
+commit removes the root AGENTS.md of this repository. instructions/AGENTS.md is the installer's
+payload, not a local instruction file, so it stays. This commit is not pushed: pushing needs the
+user's word.
+
+## Actions & Verification
+python -m unittest discover -s tests (Python 3.14.7): Ran 33 tests, OK (skipped=2).
+
+## Errors & Mistakes
+The first test run used /usr/bin/python3 (3.9) with -I and failed on `import tomllib`; the
+tests need Python 3.11 or later, as the CI matrix states.
+
+## Attempts & Outcomes
+None
+
+## Findings & Constraints
+install.py refuses an instructions payload without exactly one {{GUIDES_DIR}} placeholder. The new
+global file has no placeholder, so a rerun of install.py would put the old instructions back over
+both global files, and the new text cannot be copied into instructions/AGENTS.md without changing
+the installer.
+
+## Relevant Files & Commits
+install.py (the placeholder check near `template = read_file(SOURCE / "instructions" / "AGENTS.md")`).
+
+## Open Questions
+Whether the installer should install the new global file, and whether to push this commit.

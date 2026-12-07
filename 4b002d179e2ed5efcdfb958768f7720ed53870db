@@ -20,3 +20,5 @@ The download needs working TLS in the Python used; a python.org macOS build with
 Updating to a newer upstream revision is manual: review it, then change INSTRUCTIONS_URL and INSTRUCTIONS_SHA256 together.
 
 Rebase (2026-12-07 03:05 PT): first written as 52476dd on 2042c81; the remote main held c0b3a27 (2026-09-11, Shadi), which my local origin/main lacked because I pushed without fetching first in the earlier check. c0b3a27 resolved the guide path in the fresh-install assertion that this commit replaces, so the conflict resolved to this commit's test file; the rebased tree is identical to 52476dd's. Suite rerun on the rebased tree below.
+
+Correction: the rebase paragraph above says I pushed without fetching. Nothing had been pushed. My local origin/main was stale (last fetched at 2042c81), and ls-remote before the push showed the remote main at c0b3a27. After the rebase, the suite passed (36 OK, 2 skipped, python3.14) and main was pushed as 4b002d1.

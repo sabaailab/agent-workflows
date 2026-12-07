@@ -1,0 +1,20 @@
+## Intent & Decisions
+The user switched the global agent instructions (~/.claude/CLAUDE.md and ~/.codex/AGENTS.md) to abatilo/vimrc AGENTS.md and approved changing install.py so it installs that file ("Approve all", 2026-12-07 02:54 PT). This repository is public on GitHub and the upstream repository reports no license, so copying the file here would redistribute unlicensed text. Decision: pin revision 5b999cfa8fcd1505b1279842a6bd71bded84df13, download it at install time, and refuse any download whose SHA-256 differs from 22ba08f4...86d7d7. --instructions-file accepts a reviewed local copy without hash verification (used by the tests and for offline installs). An unmarked global file whose content equals the instructions (after trailing whitespace) is adopted as the managed block, because the user's live files already hold the file without markers and the old code would have appended a duplicate. The old instructions/AGENTS.md and guides/commit-notes.md are deleted: nothing installs them any more, and nothing else referenced them.
+
+## Actions & Verification
+Downloaded the pinned raw URL once with curl; its SHA-256 equals both live global files (22ba08f44864555384b432bb228834abcc8636a027ffa84a29c6d087ee86d7d7). python3.14 (3.14.7) and python3.12 (3.12.13) -m unittest discover -s tests: 36 tests OK, 2 skipped (Windows-only). Red variants in a scratch copy: removing the adoption branch fails test_unmarked_copy_of_the_instructions_is_adopted_without_a_duplicate at its assertEqual; removing the hash check fails test_downloaded_instructions_must_match_the_pinned_hash with "InstallError not raised". Real-network install into temporary profiles that held an unmarked copy: rc 0, one copy with markers, body byte-equal to upstream, --check passes. --dry-run against the real profiles plans 3 changes (markers around ~/.codex/AGENTS.md and ~/.claude/CLAUDE.md, install-state.json) and wrote nothing. The installer was not run for real against the live profiles.
+
+## Errors & Mistakes
+None
+
+## Attempts & Outcomes
+Vendoring the upstream file into instructions/AGENTS.md was the first plan and was dropped after `gh repo view` showed this repository is public and upstream has no license.
+
+## Findings & Constraints
+The download needs working TLS in the Python used; a python.org macOS build without certificates fails with an OSError, which the installer turns into an error that names --instructions-file. The tests never touch the network: they pass --instructions-file or mock urllib.request.urlopen with io.BytesIO. Existing installs keep their old state/guides directory and its registry entry; nothing removes them, and nothing reads them.
+
+## Relevant Files & Commits
+1e80843 removed this repository's own root AGENTS.md at the user's request (the same switch to the abatilo file). 2042c81 introduced the installer, the managed-block markers and the registry of unit hashes that this change relies on.
+
+## Open Questions
+Updating to a newer upstream revision is manual: review it, then change INSTRUCTIONS_URL and INSTRUCTIONS_SHA256 together.
